@@ -5,15 +5,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   Checkbox,
   confirmDelete,
-  formatMinutes,
   getStats,
-  getStreak,
   getSubjectInsights,
-  getWeekStudy,
   PriorityBadge,
-  scorePercent,
   sortByDeadline,
-  TaskExtras,
   useApp,
 } from '@/shared/app';
 import { CheckEmptyIcon, TrashIcon } from '@/shared/icon';
@@ -60,7 +55,6 @@ export function CompletedScreen() {
               {completed.length} completed task{completed.length !== 1 ? 's' : ''}
               {'  \u00B7  '}
               {stats.doneThisWeek} this week
-              {stats.focusMinutes > 0 ? `  \u00B7  ${formatMinutes(stats.focusMinutes)} studied` : ''}
             </Text>
             ) : null}
           </>
@@ -94,8 +88,6 @@ function TaskCard({ task, onDelete }) {
           <Text style={styles.cardMeta}>{task.subject || 'No subject'}</Text>
           {task.dueDate ? <Text style={styles.cardMeta}>Due {task.dueDate}</Text> : null}
           {task.completedAt ? <Text style={styles.cardMeta}>Completed {formatDay(task.completedAt)}</Text> : null}
-          {scorePercent(task) !== null ? <Text style={styles.cardScore}>Score {scorePercent(task)}%</Text> : null}
-          <TaskExtras task={task} style={styles.cardMeta} />
         </View>
         <Pressable
           onPress={onDelete}
@@ -111,35 +103,15 @@ function TaskCard({ task, onDelete }) {
   );
 }
 
-/** Study streak, minutes studied per day this week, and a summary for each subject. */
+/** A summary for each subject. */
 function InsightsCard({ tasks }) {
-  const week = getWeekStudy(tasks);
-  const streak = getStreak(tasks);
   const subjects = getSubjectInsights(tasks).slice(0, 6);
-  const weekTotal = week.reduce((sum, d) => sum + d.minutes, 0);
-  const maxMinutes = Math.max(...week.map(d => d.minutes), 1);
 
   return (
     <View style={styles.insights}>
       <View style={styles.insightsHead}>
-        <Text style={styles.insightsTitle}>Study insights</Text>
-        <Text style={styles.insightsMeta}>
-          {streak > 0 ? `${streak}-day streak` : 'No streak yet'}
-        </Text>
+        <Text style={styles.insightsTitle}>Subject summary</Text>
       </View>
-
-      <View style={styles.bars}>
-        {week.map(d => (
-          <View key={d.key} style={styles.barCol}>
-            <Text style={styles.barValue}>{d.minutes > 0 ? d.minutes : ' '}</Text>
-            <View style={[styles.bar, { height: 4 + Math.round((d.minutes / maxMinutes) * 56) }, d.minutes > 0 && styles.barActive]} />
-            <Text style={styles.barLabel}>{d.label}</Text>
-          </View>
-        ))}
-      </View>
-      <Text style={styles.insightsMeta}>
-        {weekTotal > 0 ? `${formatMinutes(weekTotal)} studied in the last 7 days (minutes per day)` : 'Use the focus timer on a task to see your study time here.'}
-      </Text>
 
       <View style={styles.subjectList}>
         {subjects.map(r => (
@@ -148,10 +120,8 @@ function InsightsCard({ tasks }) {
               <Text style={styles.subjectName}>{r.subject}</Text>
               <Text style={styles.insightsMeta}>
                 {r.done}/{r.total} done
-                {r.minutes > 0 ? `  \u00B7  ${formatMinutes(r.minutes)} studied` : ''}
               </Text>
             </View>
-            {r.average !== null ? <Text style={styles.subjectAvg}>Avg {r.average}%</Text> : null}
           </View>
         ))}
       </View>
